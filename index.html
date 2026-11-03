@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tell Time!</title>
+<meta name="description" content="Practice telling time on an analog clock. Times are in 5-minute steps.">
+<meta name="theme-color" content="#2563eb">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Tell Time!">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: #fff8e7; color: #1f2937; min-height: 100vh; display: flex; justify-content: center; padding: 24px 16px 48px; }
+  main { width: 100%; max-width: 520px; text-align: center; }
+  h1 { font-size: 2.2rem; margin: 0 0 4px; }
+  p.sub { margin: 0 0 16px; color: #4b5563; font-size: 1.1rem; }
+  .score { display: flex; gap: 12px; justify-content: center; margin: 0 0 16px; font-weight: 700; }
+  .score span { background: #fff; border: 2px solid #e5e7eb; border-radius: 999px; padding: 6px 14px; }
+  .clock-wrap { background: #fff; border: 3px solid #1f2937; border-radius: 24px; padding: 20px 16px; box-shadow: 0 6px 0 #1f2937; }
+  svg { width: min(78vw, 320px); height: auto; display: block; margin: 0 auto; }
+  .answer { margin-top: 20px; display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+  input { font-size: 1.6rem; padding: 12px 14px; width: 190px; text-align: center; border: 3px solid #1f2937; border-radius: 14px; }
+  button { font-size: 1.2rem; font-weight: 700; padding: 12px 20px; border: 3px solid #1f2937; border-radius: 14px; cursor: pointer; background: #2563eb; color: #fff; box-shadow: 0 4px 0 #1f2937; }
+  button:active { transform: translateY(2px); box-shadow: 0 2px 0 #1f2937; }
+  button.secondary { background: #fff; color: #1f2937; }
+  #feedback { min-height: 2.2em; margin-top: 16px; font-size: 1.35rem; font-weight: 800; }
+  #feedback.ok { color: #15803d; }
+  #feedback.no { color: #b91c1c; }
+  .hint { color: #6b7280; margin-top: 8px; }
+  @media (max-width: 420px) { h1 { font-size: 1.8rem; } input { width: 160px; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>What time is it?</h1>
+  <p class="sub">Look at the clock, then type the time.</p>
+  <div class="score" aria-label="Score">
+    <span>Correct: <span id="correct">0</span></span>
+    <span>Streak: <span id="streak">0</span></span>
+  </div>
+  <div class="clock-wrap">
+    <div id="clock" aria-label="Analog clock to read"></div>
+    <div class="answer">
+      <input id="timeInput" type="text" inputmode="numeric" autocomplete="off" placeholder="e.g. 4:25" aria-label="Type the time">
+      <button id="checkBtn" type="button">Check</button>
+      <button id="newBtn" type="button" class="secondary">New clock</button>
+    </div>
+    <div id="feedback" aria-live="polite"></div>
+    <p class="hint">Times are in 5-minute steps.</p>
+  </div>
+</main>
+<script>
+  const clockEl = document.getElementById('clock');
+  const input = document.getElementById('timeInput');
+  const feedback = document.getElementById('feedback');
+  const correctEl = document.getElementById('correct');
+  const streakEl = document.getElementById('streak');
+  let hour = 12, minute = 0, correct = 0, streak = 0, solved = false;
+
+  function polar(cx, cy, r, deg) {
+    const rad = (deg - 90) * Math.PI / 180;
+    return [cx + r * Math.cos(rad), cy + r * Math.sin(rad)];
+  }
+  function hand(cx, cy, len, deg, width, color) {
+    const [x, y] = polar(cx, cy, len, deg);
+    return `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="${color}" stroke-width="${width}" stroke-linecap="round"/>`;
+  }
+  function drawClock() {
+    const cx = 100, cy = 100;
+    let parts = [`<svg viewBox="0 0 200 200" role="img" aria-label="Analog clock">`,
+      `<circle cx="100" cy="100" r="92" fill="#ffffff" stroke="#1f2937" stroke-width="4"/>`];
+    for (let m = 0; m < 60; m++) {
+      const isHour = m % 5 === 0;
+      const [x1, y1] = polar(cx, cy, isHour ? 82 : 86, m * 6);
+      const [x2, y2] = polar(cx, cy, 90, m * 6);
+      parts.push(`<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#1f2937" stroke-width="${isHour ? 3 : 1}"/>`);
+    }
+    for (let h = 1; h <= 12; h++) {
+      const [x, y] = polar(cx, cy, 68, h * 30);
+      parts.push(`<text x="${x.toFixed(1)}" y="${(y + 7).toFixed(1)}" text-anchor="middle" font-size="20" font-weight="700" fill="#1f2937">${h}</text>`);
+    }
+    const hourAngle = ((hour % 12) + minute / 60) * 30;
+    const minuteAngle = minute * 6;
+    parts.push(hand(cx, cy, 48, hourAngle, 7, '#1f2937'));
+    parts.push(hand(cx, cy, 74, minuteAngle, 5, '#2563eb'));
+    parts.push(`<circle cx="100" cy="100" r="6" fill="#dc2626"/>`);
+    parts.push(`</svg>`);
+    clockEl.innerHTML = parts.join('');
+  }
+  function fmt(h, m) { return h + ':' + String(m).padStart(2, '0'); }
+  function newClock() {
+    let h, m;
+    do { h = 1 + Math.floor(Math.random() * 12); m = Math.floor(Math.random() * 12) * 5; }
+    while (h === hour && m === minute);
+    hour = h; minute = m; solved = false;
+    drawClock();
+    feedback.textContent = ''; feedback.className = '';
+    input.value = ''; input.focus();
+  }
+  function check() {
+    if (solved) { newClock(); return; }
+    const raw = input.value.trim();
+    const match = raw.match(/^(\d{1,2})\s*[:.]\s*(\d{1,2})$/) || raw.match(/^(\d{1,2})$/);
+    if (!match) {
+      feedback.textContent = 'Try typing it like 4:25';
+      feedback.className = 'no'; return;
+    }
+    const h = parseInt(match[1], 10);
+    const m = match[2] === undefined ? 0 : parseInt(match[2], 10);
+    if (h < 1 || h > 12 || m < 0 || m > 59 || m % 5 !== 0) {
+      feedback.textContent = 'Almost — the hour is 1 to 12, and minutes are in 5s, like 4:25';
+      feedback.className = 'no'; return;
+    }
+    if (h === hour && m === minute) {
+      correct++; streak++; solved = true;
+      correctEl.textContent = correct; streakEl.textContent = streak;
+      feedback.textContent = 'You got it! It was ' + fmt(hour, minute) + '.';
+      feedback.className = 'ok';
+    } else {
+      streak = 0; streakEl.textContent = streak;
+      feedback.textContent = 'Not quite — look again and try once more.';
+      feedback.className = 'no';
+    }
+  }
+  document.getElementById('checkBtn').addEventListener('click', check);
+  document.getElementById('newBtn').addEventListener('click', newClock);
+  input.addEventListener('keydown', e => { if (e.key === 'Enter') check(); });
+  newClock();
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+  }
+</script>
+</body>
+</html>
