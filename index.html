@@ -23,8 +23,9 @@
   .score span { background: #fff; border: 2px solid #e5e7eb; border-radius: 999px; padding: 6px 14px; }
   .clock-wrap { background: #fff; border: 3px solid #1f2937; border-radius: 24px; padding: 20px 16px; box-shadow: 0 6px 0 #1f2937; }
   svg { width: min(78vw, 320px); height: auto; display: block; margin: 0 auto; }
-  .answer { margin-top: 20px; display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
-  input { font-size: 1.6rem; padding: 12px 14px; width: 190px; text-align: center; border: 3px solid #1f2937; border-radius: 14px; }
+  .answer { margin-top: 20px; display: flex; gap: 10px; justify-content: center; align-items: center; flex-wrap: wrap; }
+  input { font-size: 1.6rem; padding: 12px 10px; width: 92px; text-align: center; border: 3px solid #1f2937; border-radius: 14px; }
+  .colon { font-size: 1.8rem; font-weight: 800; }
   button { font-size: 1.2rem; font-weight: 700; padding: 12px 20px; border: 3px solid #1f2937; border-radius: 14px; cursor: pointer; background: #2563eb; color: #fff; box-shadow: 0 4px 0 #1f2937; }
   button:active { transform: translateY(2px); box-shadow: 0 2px 0 #1f2937; }
   button.secondary { background: #fff; color: #1f2937; }
@@ -32,7 +33,7 @@
   #feedback.ok { color: #15803d; }
   #feedback.no { color: #b91c1c; }
   .hint { color: #6b7280; margin-top: 8px; }
-  @media (max-width: 420px) { h1 { font-size: 1.8rem; } input { width: 160px; } }
+  @media (max-width: 420px) { h1 { font-size: 1.8rem; } input { width: 78px; } }
 </style>
 </head>
 <body>
@@ -46,7 +47,9 @@
   <div class="clock-wrap">
     <div id="clock" aria-label="Analog clock to read"></div>
     <div class="answer">
-      <input id="timeInput" type="text" inputmode="numeric" autocomplete="off" placeholder="e.g. 4:25" aria-label="Type the time">
+      <input id="hourInput" type="text" inputmode="numeric" autocomplete="off" maxlength="2" placeholder="HH" aria-label="Hour">
+      <span class="colon" aria-hidden="true">:</span>
+      <input id="minuteInput" type="text" inputmode="numeric" autocomplete="off" maxlength="2" placeholder="MM" aria-label="Minutes">
       <button id="checkBtn" type="button">Check</button>
       <button id="newBtn" type="button" class="secondary">New clock</button>
     </div>
@@ -56,7 +59,8 @@
 </main>
 <script>
   const clockEl = document.getElementById('clock');
-  const input = document.getElementById('timeInput');
+  const hourInput = document.getElementById('hourInput');
+  const minuteInput = document.getElementById('minuteInput');
   const feedback = document.getElementById('feedback');
   const correctEl = document.getElementById('correct');
   const streakEl = document.getElementById('streak');
@@ -100,18 +104,16 @@
     hour = h; minute = m; solved = false;
     drawClock();
     feedback.textContent = ''; feedback.className = '';
-    input.value = ''; input.focus();
+    hourInput.value = ''; minuteInput.value = ''; hourInput.focus();
   }
   function check() {
     if (solved) { newClock(); return; }
-    const raw = input.value.trim();
-    const match = raw.match(/^(\d{1,2})\s*[:.]\s*(\d{1,2})$/) || raw.match(/^(\d{1,2})$/);
-    if (!match) {
-      feedback.textContent = 'Try typing it like 4:25';
+    const h = parseInt(hourInput.value.trim(), 10);
+    const m = parseInt(minuteInput.value.trim(), 10);
+    if (isNaN(h) || isNaN(m)) {
+      feedback.textContent = 'Fill in both boxes, like hour 4 and minutes 25';
       feedback.className = 'no'; return;
     }
-    const h = parseInt(match[1], 10);
-    const m = match[2] === undefined ? 0 : parseInt(match[2], 10);
     if (h < 1 || h > 12 || m < 0 || m > 59 || m % 5 !== 0) {
       feedback.textContent = 'Almost — the hour is 1 to 12, and minutes are in 5s, like 4:25';
       feedback.className = 'no'; return;
@@ -129,7 +131,9 @@
   }
   document.getElementById('checkBtn').addEventListener('click', check);
   document.getElementById('newBtn').addEventListener('click', newClock);
-  input.addEventListener('keydown', e => { if (e.key === 'Enter') check(); });
+  hourInput.addEventListener('input', () => { if (hourInput.value.length === 2) minuteInput.focus(); });
+  hourInput.addEventListener('keydown', e => { if (e.key === 'Enter') minuteInput.focus(); });
+  minuteInput.addEventListener('keydown', e => { if (e.key === 'Enter') check(); });
   newClock();
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
