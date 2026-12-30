@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Tell Time!</title>
-<meta name="description" content="Practice telling time on an analog clock. Times are in 5-minute steps.">
+<title>Tell Time! &amp; Compare Numbers</title>
+<meta name="description" content="Practice telling time on an analog clock, and comparing numbers with &lt;, &gt;, and =.">
 <meta name="theme-color" content="#2563eb">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -19,9 +19,12 @@
   main { width: 100%; max-width: 520px; text-align: center; }
   h1 { font-size: 2.2rem; margin: 0 0 4px; }
   p.sub { margin: 0 0 16px; color: #4b5563; font-size: 1.1rem; }
+  .modes { display: flex; gap: 10px; justify-content: center; margin: 0 0 16px; }
+  .modes button { flex: 1; max-width: 240px; background: #fff; color: #1f2937; }
+  .modes button.active { background: #2563eb; color: #fff; }
   .score { display: flex; gap: 12px; justify-content: center; margin: 0 0 16px; font-weight: 700; }
   .score span { background: #fff; border: 2px solid #e5e7eb; border-radius: 999px; padding: 6px 14px; }
-  .clock-wrap { background: #fff; border: 3px solid #1f2937; border-radius: 24px; padding: 20px 16px; box-shadow: 0 6px 0 #1f2937; }
+  .card { background: #fff; border: 3px solid #1f2937; border-radius: 24px; padding: 20px 16px; box-shadow: 0 6px 0 #1f2937; }
   svg { width: min(78vw, 320px); height: auto; display: block; margin: 0 auto; }
   .answer { margin-top: 20px; display: flex; gap: 10px; justify-content: center; align-items: center; flex-wrap: wrap; }
   input { font-size: 1.6rem; padding: 12px 10px; width: 92px; text-align: center; border: 3px solid #1f2937; border-radius: 14px; }
@@ -29,22 +32,45 @@
   button { font-size: 1.2rem; font-weight: 700; padding: 12px 20px; border: 3px solid #1f2937; border-radius: 14px; cursor: pointer; background: #2563eb; color: #fff; box-shadow: 0 4px 0 #1f2937; }
   button:active { transform: translateY(2px); box-shadow: 0 2px 0 #1f2937; }
   button.secondary { background: #fff; color: #1f2937; }
-  #feedback { min-height: 2.2em; margin-top: 16px; font-size: 1.35rem; font-weight: 800; }
-  #feedback.ok { color: #15803d; }
-  #feedback.no { color: #b91c1c; }
+  .feedback { min-height: 2.2em; margin-top: 16px; font-size: 1.35rem; font-weight: 800; }
+  .feedback.ok { color: #15803d; }
+  .feedback.no { color: #b91c1c; }
   .hint { color: #6b7280; margin-top: 8px; }
-  @media (max-width: 420px) { h1 { font-size: 1.8rem; } input { width: 78px; } }
+  .problem { display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 130px; padding: 8px 2px; }
+  .side { flex: 1; font-weight: 800; line-height: 1.25; overflow-wrap: break-word; }
+  .side.big { font-size: 2.7rem; }
+  .side.med { font-size: 1.55rem; }
+  .circle { flex: 0 0 auto; width: 76px; height: 76px; border: 4px solid #1f2937; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 2.4rem; font-weight: 800; background: #fff8e7; }
+  .circle.ok { border-color: #15803d; color: #15803d; background: #f0fdf4; }
+  .circle.no { border-color: #b91c1c; color: #b91c1c; background: #fef2f2; }
+  .circle.shake { animation: shake .4s; }
+  @keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+  .symbols { display: flex; gap: 12px; justify-content: center; margin-top: 8px; }
+  .symbols button { font-size: 2.2rem; width: 92px; height: 76px; padding: 0; }
+  .reveal { min-height: 1.6em; margin-top: 4px; color: #4b5563; font-size: 1.1rem; font-weight: 700; }
+  #nextBtn { margin-top: 10px; }
+  @media (max-width: 420px) {
+    h1 { font-size: 1.8rem; } input { width: 78px; }
+    .side.big { font-size: 2.1rem; } .side.med { font-size: 1.25rem; }
+    .circle { width: 62px; height: 62px; font-size: 2rem; }
+    .symbols button { width: 78px; height: 66px; }
+  }
 </style>
 </head>
 <body>
 <main>
-  <h1>What time is it?</h1>
-  <p class="sub">Look at the clock, then type the time.</p>
+  <h1 id="title">What time is it?</h1>
+  <p class="sub" id="subtitle">Look at the clock, then type the time.</p>
+  <div class="modes" role="group" aria-label="Choose a game">
+    <button id="modeClock" type="button">🕐 Tell Time</button>
+    <button id="modeCompare" type="button">🔢 Compare Numbers</button>
+  </div>
   <div class="score" aria-label="Score">
     <span>Correct: <span id="correct">0</span></span>
     <span>Streak: <span id="streak">0</span></span>
   </div>
-  <div class="clock-wrap">
+
+  <section id="clockGame" class="card">
     <div id="clock" aria-label="Analog clock to read"></div>
     <div class="answer">
       <input id="hourInput" type="text" inputmode="numeric" autocomplete="off" maxlength="2" placeholder="HH" aria-label="Hour">
@@ -53,18 +79,42 @@
       <button id="checkBtn" type="button">Check</button>
       <button id="newBtn" type="button" class="secondary">New clock</button>
     </div>
-    <div id="feedback" aria-live="polite"></div>
+    <div id="feedback" class="feedback" aria-live="polite"></div>
     <p class="hint">Times are in 5-minute steps.</p>
-  </div>
+  </section>
+
+  <section id="compareGame" class="card" hidden>
+    <div class="problem">
+      <div id="leftSide" class="side big"></div>
+      <div id="circle" class="circle" aria-label="Your answer goes here">?</div>
+      <div id="rightSide" class="side big"></div>
+    </div>
+    <div class="symbols" role="group" aria-label="Choose less than, equal to, or greater than">
+      <button type="button" data-sym="&lt;" aria-label="Less than">&lt;</button>
+      <button type="button" data-sym="=" aria-label="Equal to">=</button>
+      <button type="button" data-sym="&gt;" aria-label="Greater than">&gt;</button>
+    </div>
+    <div id="compareFeedback" class="feedback" aria-live="polite"></div>
+    <div id="reveal" class="reveal"></div>
+    <button id="nextBtn" type="button" hidden>Next problem ➜</button>
+    <p class="hint">Which side is bigger? Tap &lt;, =, or &gt;.</p>
+  </section>
 </main>
 <script>
+  const correctEl = document.getElementById('correct');
+  const streakEl = document.getElementById('streak');
+  let correct = 0, streak = 0;
+  function bumpScore(ok) {
+    if (ok) { correct++; streak++; } else { streak = 0; }
+    correctEl.textContent = correct; streakEl.textContent = streak;
+  }
+
+  /* ---------- Tell Time ---------- */
   const clockEl = document.getElementById('clock');
   const hourInput = document.getElementById('hourInput');
   const minuteInput = document.getElementById('minuteInput');
   const feedback = document.getElementById('feedback');
-  const correctEl = document.getElementById('correct');
-  const streakEl = document.getElementById('streak');
-  let hour = 12, minute = 0, correct = 0, streak = 0, solved = false;
+  let hour = 12, minute = 0, solved = false;
 
   function polar(cx, cy, r, deg) {
     const rad = (deg - 90) * Math.PI / 180;
@@ -103,8 +153,8 @@
     while (h === hour && m === minute);
     hour = h; minute = m; solved = false;
     drawClock();
-    feedback.textContent = ''; feedback.className = '';
-    hourInput.value = ''; minuteInput.value = ''; hourInput.focus();
+    feedback.textContent = ''; feedback.className = 'feedback';
+    hourInput.value = ''; minuteInput.value = '';
   }
   function check() {
     if (solved) { newClock(); return; }
@@ -112,21 +162,20 @@
     const m = parseInt(minuteInput.value.trim(), 10);
     if (isNaN(h) || isNaN(m)) {
       feedback.textContent = 'Fill in both boxes, like hour 4 and minutes 25';
-      feedback.className = 'no'; return;
+      feedback.className = 'feedback no'; return;
     }
     if (h < 1 || h > 12 || m < 0 || m > 59 || m % 5 !== 0) {
       feedback.textContent = 'Almost — the hour is 1 to 12, and minutes are in 5s, like 4:25';
-      feedback.className = 'no'; return;
+      feedback.className = 'feedback no'; return;
     }
     if (h === hour && m === minute) {
-      correct++; streak++; solved = true;
-      correctEl.textContent = correct; streakEl.textContent = streak;
+      bumpScore(true); solved = true;
       feedback.textContent = 'You got it! It was ' + fmt(hour, minute) + '.';
-      feedback.className = 'ok';
+      feedback.className = 'feedback ok';
     } else {
-      streak = 0; streakEl.textContent = streak;
+      bumpScore(false);
       feedback.textContent = 'Not quite — look again and try once more.';
-      feedback.className = 'no';
+      feedback.className = 'feedback no';
     }
   }
   document.getElementById('checkBtn').addEventListener('click', check);
@@ -134,7 +183,150 @@
   hourInput.addEventListener('input', () => { if (hourInput.value.length === 2) minuteInput.focus(); });
   hourInput.addEventListener('keydown', e => { if (e.key === 'Enter') minuteInput.focus(); });
   minuteInput.addEventListener('keydown', e => { if (e.key === 'Enter') check(); });
+
+  /* ---------- Compare Numbers ---------- */
+  const leftEl = document.getElementById('leftSide');
+  const rightEl = document.getElementById('rightSide');
+  const circleEl = document.getElementById('circle');
+  const compareFeedback = document.getElementById('compareFeedback');
+  const revealEl = document.getElementById('reveal');
+  const nextBtn = document.getElementById('nextBtn');
+  let leftVal = 0, rightVal = 0, leftText = '', rightText = '', compareSolved = false;
+
+  function randInt(a, b) { return a + Math.floor(Math.random() * (b - a + 1)); }
+  function shuffle(arr) {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+  function partsOf(v) {
+    return [
+      { n: Math.floor(v / 100), place: 100, word: 'hundred' },
+      { n: Math.floor(v / 10) % 10, place: 10, word: 'ten' },
+      { n: v % 10, place: 1, word: 'one' }
+    ].filter(p => p.n > 0);
+  }
+  // Returns { text, big } for showing value v in the given format.
+  function render(v, format) {
+    if (format === 'tens' && v % 10 === 0 && v >= 100) {
+      return { text: (v / 10) + ' tens', big: false };
+    }
+    if (format === 'expanded') {
+      const parts = partsOf(v);
+      if (parts.length > 1) {
+        return { text: shuffle(parts.map(p => p.n * p.place)).join(' + '), big: false };
+      }
+    }
+    if (format === 'words') {
+      const parts = partsOf(v);
+      return {
+        text: shuffle(parts.map(p => p.n + ' ' + p.word + (p.n === 1 ? '' : 's'))).join(' + '),
+        big: false
+      };
+    }
+    return { text: String(v), big: true };
+  }
+  function pickFormat(v, avoid) {
+    const options = [
+      ['plain', 0.40], ['expanded', 0.25], ['words', 0.20], ['tens', 0.15]
+    ].filter(([f]) => f !== avoid && (f !== 'tens' || (v % 10 === 0 && v >= 100)));
+    let r = Math.random() * options.reduce((s, [, w]) => s + w, 0);
+    for (const [f, w] of options) { if ((r -= w) <= 0) return f; }
+    return 'plain';
+  }
+  function newProblem() {
+    // Pick the relationship first so "=" shows up regularly, like the worksheet.
+    const rel = Math.random() < 0.22 ? '=' : (Math.random() < 0.5 ? '<' : '>');
+    leftVal = randInt(101, 989);
+    if (Math.random() < 0.3) leftVal = Math.round(leftVal / 10) * 10; // allows "48 tens"
+    if (rel === '=') {
+      rightVal = leftVal;
+    } else {
+      for (let tries = 0; tries < 60; tries++) {
+        // Half the time make it a close call with the same hundreds digit.
+        rightVal = Math.random() < 0.5
+          ? Math.floor(leftVal / 100) * 100 + randInt(0, 99)
+          : randInt(101, 989);
+        if (Math.random() < 0.3) rightVal = Math.round(rightVal / 10) * 10;
+        if (rightVal >= 100 && rightVal <= 999 && rightVal !== leftVal &&
+            (rel === '<' ? leftVal < rightVal : leftVal > rightVal)) break;
+        if (tries === 59) rightVal = rel === '<' ? leftVal + randInt(1, 9) : leftVal - randInt(1, 9);
+      }
+    }
+    const leftFormat = pickFormat(leftVal);
+    // For "=", usually show the same value two different ways.
+    const rightFormat = pickFormat(rightVal, rel === '=' && Math.random() < 0.8 ? leftFormat : null);
+    const L = render(leftVal, leftFormat);
+    const R = render(rightVal, rightFormat);
+    leftText = L.text; rightText = R.text;
+    leftEl.textContent = L.text; rightEl.textContent = R.text;
+    leftEl.className = 'side ' + (L.big ? 'big' : 'med');
+    rightEl.className = 'side ' + (R.big ? 'big' : 'med');
+    circleEl.textContent = '?';
+    circleEl.className = 'circle';
+    compareFeedback.textContent = ''; compareFeedback.className = 'feedback';
+    revealEl.textContent = '';
+    nextBtn.hidden = true;
+    compareSolved = false;
+  }
+  function answerSymbol(sym) {
+    if (compareSolved) return;
+    const truth = leftVal < rightVal ? '<' : leftVal > rightVal ? '>' : '=';
+    circleEl.textContent = sym;
+    if (sym === truth) {
+      bumpScore(true); compareSolved = true;
+      circleEl.className = 'circle ok';
+      compareFeedback.textContent = 'You got it! 🎉';
+      compareFeedback.className = 'feedback ok';
+      const reveals = [];
+      if (leftText !== String(leftVal)) reveals.push(leftText + ' = ' + leftVal);
+      if (rightText !== String(rightVal)) reveals.push(rightText + ' = ' + rightVal);
+      revealEl.textContent = reveals.join('   •   ');
+      nextBtn.hidden = false;
+      nextBtn.focus();
+    } else {
+      bumpScore(false);
+      circleEl.className = 'circle no';
+      void circleEl.offsetWidth; // restart the shake
+      circleEl.classList.add('shake');
+      compareFeedback.textContent = 'Try again!';
+      compareFeedback.className = 'feedback no';
+    }
+  }
+  document.querySelectorAll('.symbols button').forEach(btn => {
+    btn.addEventListener('click', () => answerSymbol(btn.dataset.sym));
+  });
+  nextBtn.addEventListener('click', newProblem);
+
+  /* ---------- Mode switching ---------- */
+  const titleEl = document.getElementById('title');
+  const subtitleEl = document.getElementById('subtitle');
+  const clockGame = document.getElementById('clockGame');
+  const compareGame = document.getElementById('compareGame');
+  const modeClockBtn = document.getElementById('modeClock');
+  const modeCompareBtn = document.getElementById('modeCompare');
+  function setMode(mode) {
+    const isClock = mode === 'clock';
+    clockGame.hidden = !isClock;
+    compareGame.hidden = isClock;
+    modeClockBtn.classList.toggle('active', isClock);
+    modeCompareBtn.classList.toggle('active', !isClock);
+    titleEl.textContent = isClock ? 'What time is it?' : 'Compare these numbers!';
+    subtitleEl.textContent = isClock
+      ? 'Look at the clock, then type the time.'
+      : 'Use <, >, or = to compare the two numbers.';
+    try { localStorage.setItem('gameMode', mode); } catch (e) {}
+  }
+  modeClockBtn.addEventListener('click', () => setMode('clock'));
+  modeCompareBtn.addEventListener('click', () => setMode('compare'));
+
   newClock();
+  newProblem();
+  let savedMode = 'clock';
+  try { savedMode = localStorage.getItem('gameMode') || 'clock'; } catch (e) {}
+  setMode(savedMode === 'compare' ? 'compare' : 'clock');
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
   }
